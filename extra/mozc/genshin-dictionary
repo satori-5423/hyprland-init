@@ -1,0 +1,3 @@
+source: https://github.com/kotofurumiya/genshin-dict/releases/latest
+
+iconv -f UTF-16LE -t UTF-8 原神辞書_Windows.txt | tr -d '\r' | sed '1s/^\xef\xbb\xbf//' > genshin_mozc.txt
