@@ -62,15 +62,23 @@ def main(src, limit, dst):
             weight = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
             rows.append((weight, "".join(codes), word))
 
-    rows.sort(key=lambda r: -r[0])
+    rows.sort(key=lambda r: (-r[0], r[1], r[2]))
     rows = rows[:limit]
+
+    words_by_code = {}
+    for _, code, word in rows:
+        cands = words_by_code.setdefault(code, [])
+        if word not in cands:
+            cands.append(word)
+
     with open(dst, "w", encoding="utf-8") as out:
         out.write("(define flypy-words\n  '(\n")
-        for _, code, word in rows:
+        for code, words in words_by_code.items():
             keys = " ".join('"%s"' % c for c in code)
-            out.write('    (((%s)) ("%s"))\n' % (keys, word))
+            cands = " ".join('"%s"' % w for w in words)
+            out.write("    (((%s)) (%s))\n" % (keys, cands))
         out.write("  ))\n")
-    print("gen-words: %d entries" % len(rows))
+    print("gen-words: %d entries, %d codes" % (len(rows), len(words_by_code)))
 
 
 if __name__ == "__main__":

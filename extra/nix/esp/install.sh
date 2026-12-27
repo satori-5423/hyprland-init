@@ -2,6 +2,7 @@
 set -euo pipefail
 
 esp=${ESP:-/efi}
+grub_cfg=${GRUB_CFG:-/boot/grub/custom.cfg}
 mihomo_config=""
 
 die() {
@@ -17,6 +18,7 @@ usage: ./install.sh [OPTIONS]
   -h, --help             show this help
 
 ESP=/mnt/esp ./install.sh   deploy to another mount point
+GRUB_CFG=/mnt/boot/grub/custom.cfg ESP=/mnt/esp ./install.sh   also move the GRUB entry
 EOF
 }
 
@@ -35,13 +37,13 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-cd "$(dirname "$0")"
-
 if [ -n "$mihomo_config" ]; then
-  [ -r "$mihomo_config" ] || die "cannot read $mihomo_config"
+  [ -f "$mihomo_config" ] && [ -r "$mihomo_config" ] || die "cannot read $mihomo_config"
   EPHEMERAL_MIHOMO_CONFIG=$(realpath "$mihomo_config")
   export EPHEMERAL_MIHOMO_CONFIG
 fi
+
+cd "$(dirname "$0")"
 
 build_args=(--no-link --print-out-paths)
 if [ -n "$mihomo_config" ]; then
@@ -53,6 +55,6 @@ name=$(<"$out/prefix")
 
 sudo mkdir -p "$esp/$name"
 sudo cp "$out"/vmlinuz "$out"/initrd "$esp/$name/"
-sudo install -Dm644 "$out"/grub.cfg /boot/grub/custom.cfg
+sudo install -Dm644 "$out"/grub.cfg "$grub_cfg"
 
-echo "deployed to $esp/$name, menu entry added to /boot/grub/custom.cfg"
+echo "deployed to $esp/$name, menu entry added to $grub_cfg"

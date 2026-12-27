@@ -52,11 +52,40 @@
     (lambda (seq) (flypy-keys (flypy-code (apply string-append seq))))
     seqs))
 
-(define flypy-rule
-  (append
+(define (flypy-union-cands a b)
+  (let* ((longer (if (>= (length a) (length b)) a b))
+         (shorter (if (>= (length a) (length b)) b a)))
+    (let loop ((rest shorter) (out longer))
+      (if (null? rest)
+          out
+          (loop (cdr rest)
+                (if (member (car rest) out)
+                    out
+                    (append out (list (car rest)))))))))
+
+(define (flypy-merge-entries entries)
+  (let loop ((rest entries) (acc '()))
+    (if (null? rest)
+        (reverse acc)
+        (let* ((entry (car rest))
+               (key (car entry))
+               (cands (cadr entry))
+               (found (assoc key acc)))
+          (if found
+              (begin
+                (set-car! (cdr found) (flypy-union-cands (cadr found) cands))
+                (loop (cdr rest) acc))
+              (loop (cdr rest) (cons (list key cands) acc)))))))
+
+(define flypy-single-rule
+  (flypy-merge-entries
     (map
       (lambda (entry) (list (flypy-rekey (car entry)) (cadr entry)))
-      py-rule)
+      py-rule)))
+
+(define flypy-rule
+  (append
+    flypy-single-rule
     (if (symbol-bound? 'flypy-words) flypy-words '())))
 
 (define flypy-init-handler
@@ -74,5 +103,5 @@
   (N_ "Double pinyin (Xiaohe) for Simplified Chinese")
   flypy-init-handler)
 
-(custom-set-value! 'generic-on-key '("<Control>\\" "<Control> " "<Shift> "))
-(custom-set-value! 'generic-off-key '("<Control>\\" "<Control> " "<Shift> "))
+(custom-set-value! 'generic-on-key '("<Control>\\" "<Control> "))
+(custom-set-value! 'generic-off-key '("<Control>\\" "<Control> "))

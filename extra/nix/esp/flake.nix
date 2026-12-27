@@ -69,7 +69,7 @@
 
       firmware = pkgs.runCommand "ephemeral-firmware" { } ''
         mkdir -p $out/lib/firmware
-        cp -r ${
+        cp -rL ${
           lib.concatMapStringsSep " " (dir: "${pkgs.linux-firmware}/lib/firmware/${dir}") firmwareDirs
         } $out/lib/firmware/
       '';
