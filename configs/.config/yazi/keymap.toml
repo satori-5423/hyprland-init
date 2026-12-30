@@ -1,4 +1,9 @@
 [[mgr.prepend_keymap]]
+on   = [ "c", "c" ]
+run  = '''shell --orphan -- printf '%%s\n' %s | sed "s|^$HOME|~|" | wl-copy -n'''
+desc = "Copy path with ~"
+
+[[mgr.prepend_keymap]]
 on = ["g", "a"]
 run = "cd ~/.cache"
 desc = "Go to ~/.cache"

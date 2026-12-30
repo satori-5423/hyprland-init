@@ -33,3 +33,4 @@ hl.env("XCURSOR_SIZE", "24")
 
 -- Ollama
 hl.env("OLLAMA_NOHISTORY", "1")
+hl.env("OLLAMA_NUM_PARALLEL", "4")
