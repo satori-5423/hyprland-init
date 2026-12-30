@@ -7,7 +7,10 @@
 Server = https://mirrors.ustc.edu.cn/archlinux/$repo/os/$arch
 
 ## Japan
-#Server = https://mirrors.cat.net/archlinux/$repo/os/$arch
+Server = https://ftp.jaist.ac.jp/pub/Linux/ArchLinux/$repo/os/$arch
 
 ## China
-#Server = https://mirrors.tuna.tsinghua.edu.cn/archlinux/$repo/os/$arch
+Server = https://mirrors.tuna.tsinghua.edu.cn/archlinux/$repo/os/$arch
+
+## Japan
+Server = https://mirrors.cat.net/archlinux/$repo/os/$arch
