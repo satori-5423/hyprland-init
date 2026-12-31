@@ -12,9 +12,41 @@ install_pacman_config() {
 
   local hook
   for hook in "$ROOT"/configs/pacman/hooks/*.hook; do
-    [[ -f "$hook" ]] || continue
     sudo install -Dm644 -- "$hook" "/etc/pacman.d/hooks/$(basename -- "$hook")"
   done
+
+  sudo pacman -Sy --noconfirm
+}
+
+install_paru() {
+  if command -v paru >/dev/null 2>&1; then
+    return
+  fi
+
+  echo "paru not found, building paru-git from AUR..."
+  local build_dir
+  build_dir="$(mktemp -d)"
+  git clone https://aur.archlinux.org/paru-git.git "$build_dir/paru-git"
+  (cd "$build_dir/paru-git" && makepkg -s --noconfirm)
+  sudo pacman -U --noconfirm "$build_dir"/paru-git/paru-git-*.pkg.tar.zst
+  rm -rf -- "$build_dir"
+}
+
+install_packages() {
+  echo "Installing packages..."
+  if ! command -v lua >/dev/null 2>&1; then
+    sudo pacman -S --needed --noconfirm lua
+  fi
+
+  "$ROOT/scripts/pkg" install arch
+  install_paru
+  # fcitx5-mozc-ut depends on mozc, which mozc-ut provides; install the
+  # provider first so paru does not pull in the separate mozc AUR package.
+  "$ROOT/scripts/pkg" install aur.essential.mozc
+  "$ROOT/scripts/pkg" install aur
+
+  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+  "$ROOT/scripts/pkg" install flatpak
 }
 
 build_grub_theme() {
@@ -29,10 +61,8 @@ build_grub_theme() {
     "$ROOT/configs/grub/grub-theme-takina.install" \
     "$ROOT/configs/grub/Inoue-Takina.tar.gz" \
     "$build_dir/"
-  if ! (cd "$build_dir" && makepkg -si --noconfirm); then
-    rm -rf -- "$build_dir"
-    return 1
-  fi
+  (cd "$build_dir" && makepkg --noconfirm)
+  sudo pacman -U --noconfirm "$build_dir"/grub-theme-takina-*.pkg.tar.zst
   rm -rf -- "$build_dir"
 }
 
@@ -62,6 +92,7 @@ configure_grub_theme() {
 }
 
 install_pacman_config
+install_packages
 build_grub_theme
 configure_grub_theme
 

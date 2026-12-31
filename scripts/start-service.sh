@@ -80,7 +80,7 @@ if has_unit libvirtd.service; then
   # Configure default network
   if sudo virsh net-list --all --name | grep -qx "default"; then
     sudo virsh net-autostart default
-    if ! sudo virsh net-list --active --name | grep -qx "default"; then
+    if ! sudo virsh net-list --name | grep -qx "default"; then
       sudo virsh net-start default ||
         echo "Warning: failed to start libvirt default network" >&2
     fi

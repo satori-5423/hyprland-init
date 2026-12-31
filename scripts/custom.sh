@@ -21,7 +21,9 @@ copy_override configs/.config/fish/config.fish .config/fish/config.fish
 
 # fontconfig
 copy_override configs/.config/fontconfig/fonts.conf .config/fontconfig/fonts.conf
-fc-cache -f
+if command -v fc-cache >/dev/null 2>&1; then
+  fc-cache -f
+fi
 
 # dolphinrc
 copy_override configs/.config/dolphinrc .config/dolphinrc

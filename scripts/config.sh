@@ -26,9 +26,15 @@ if command -v fish >/dev/null 2>&1 && command -v chsh >/dev/null 2>&1; then
   fi
 fi
 
+set_gsettings() {
+  if ! gsettings set "$1" "$2" "$3" 2>/dev/null; then
+    echo "warning: failed to set gsettings $1 $2" >&2
+  fi
+}
+
 if command -v gsettings >/dev/null 2>&1; then
-  gsettings set org.gnome.desktop.wm.preferences button-layout ':'
-  gsettings set org.gnome.desktop.interface icon-theme 'Papirus'
+  set_gsettings org.gnome.desktop.wm.preferences button-layout ':'
+  set_gsettings org.gnome.desktop.interface icon-theme 'Papirus'
 fi
 
 if command -v kwriteconfig6 >/dev/null 2>&1; then

@@ -1,7 +1,8 @@
 return {
 	essential = {
 		"paru-git",
-		fcitx5 = { "fcitx5-mozc-ut", "fcitx5-pinyin-moegirl", "mozc-ut" },
+		mozc = { "mozc-ut" },
+		fcitx5 = { "fcitx5-mozc-ut", "fcitx5-pinyin-moegirl" },
 		fonts = { "apple-sf-fonts", "noto-fonts-cjk-fontconfig", "noto-fonts-cjk-locale-conf" },
 	},
 	user = {

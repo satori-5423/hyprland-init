@@ -10,6 +10,16 @@ if [[ ! -d "$DOTS_DIR" ]]; then
   exit 1
 fi
 
+ensure_yay_compat() {
+  local paru_path
+  paru_path="$(command -v paru || true)"
+  if [[ -n "$paru_path" && ! -e /usr/local/bin/yay && ! -L /usr/local/bin/yay ]]; then
+    echo "Creating /usr/local/bin/yay -> $paru_path..."
+    sudo install -d /usr/local/bin
+    sudo ln -s "$paru_path" /usr/local/bin/yay
+  fi
+}
+
 restore_hooks() {
   sudo rm -f -- "${HOOKS[@]}"
 }
@@ -20,6 +30,7 @@ sudo mkdir -p -- "$HOOK_DIR"
 sudo ln -sf /dev/null "${HOOKS[0]}"
 sudo ln -sf /dev/null "${HOOKS[1]}"
 
+ensure_yay_compat
 cd "$DOTS_DIR"
 ./setup install || true
 
