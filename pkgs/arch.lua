@@ -14,7 +14,7 @@ return {
 		"sof-firmware",
 		"zram-generator",
 		bluez = { "bluez", "bluez-utils" },
-		grub = { "grub", "grub-btrfs" },
+		grub = { "grub", "grub-btrfs", "inotify-tools" },
 		linux = { "linux-zen", "linux-zen-headers", "linux-firmware" },
 		pipewire = { "pipewire", "pipewire-alsa" },
 		snapper = { "snapper", "snap-pac" },
@@ -83,6 +83,7 @@ return {
 	},
 	virt = {
 		"dnsmasq",
+		"iptables",
 		"openbsd-netcat",
 		"qemu-desktop",
 		"swtpm",

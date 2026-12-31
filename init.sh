@@ -1,17 +1,23 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
-# Update mode if a dots-hyprland repo already exists
-if [[ -d "$XDG_PROJECTS_DIR/GitHub/dots-hyprland/.git" ]]; then
-    echo "Updating..."
-    "./scripts/update.sh"
-    "./scripts/custom.sh"
-    echo "Update done"
-    exit 0
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+GITHUB_DIR="${XDG_PROJECTS_DIR:-$HOME/Projects}/GitHub"
+DOTS_DIR="$GITHUB_DIR/dots-hyprland"
+
+if [[ ! -d "$DOTS_DIR/.git" ]]; then
+    mkdir -p -- "$GITHUB_DIR"
+    git clone https://github.com/satori-5423/dots-hyprland.git "$DOTS_DIR"
 fi
 
 if ! sudo snapper -c root get-config &>/dev/null; then
     sudo snapper -c root create-config /
 fi
 
-paru -Syu --asdeps inotify-tools
 sudo systemctl enable --now grub-btrfsd
+
+echo "Updating..."
+"$ROOT/scripts/config.sh"
+"$ROOT/scripts/update.sh"
+"$ROOT/scripts/custom.sh"
+echo "Update done"
