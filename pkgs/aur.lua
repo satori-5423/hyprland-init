@@ -7,6 +7,7 @@ return {
 	user = {
 		"an-anime-game-launcher-bin",
 		"bibata-cursor-theme",
+		"docker-rootless-extras",
 		"faugus-launcher",
 		"mpvpaper",
 		"papirus-folders",

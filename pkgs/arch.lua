@@ -85,7 +85,13 @@ return {
 		"qemu-desktop",
 		"swtpm",
 		"virt-manager",
-		docker = { "docker", "docker-buildx", "docker-compose" },
+		docker = {
+			"docker",
+			"docker-buildx",
+			"docker-compose",
+			"rootlesskit",
+			"slirp4netns",
+		},
 		extra = { "freerdp", "krdc" },
 	},
 	rocm = {
