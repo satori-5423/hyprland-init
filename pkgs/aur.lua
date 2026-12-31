@@ -1,10 +1,18 @@
 return {
-  essential = {
-    "apple-sf-fonts", "fcitx5-mozc-ut", "fcitx5-pinyin-moegirl", "mozc-ut",
-    "noto-fonts-cjk-fontconfig", "noto-fonts-cjk-locale-conf", "paru",
-  },
-  user = {
-    "an-anime-game-launcher-bin", "bibata-cursor-theme", "mihomo", "mpvpaper",
-    "papirus-folders", "wine-cachyos", "xone-dkms",
-  },
+	essential = {
+		"paru-git",
+		fcitx5 = { "fcitx5-mozc-ut", "fcitx5-pinyin-moegirl", "mozc-ut" },
+		fonts = { "apple-sf-fonts", "noto-fonts-cjk-fontconfig", "noto-fonts-cjk-locale-conf" },
+	},
+	user = {
+		"an-anime-game-launcher-bin",
+		"bibata-cursor-theme",
+		"faugus-launcher",
+		"mihomo",
+		"mpvpaper",
+		"papirus-folders",
+		"visual-studio-code-bin",
+		"wine-cachyos",
+		"xone-dkms",
+	},
 }
