@@ -1,0 +1,286 @@
+#!/usr/bin/env lua
+
+local SOURCES = { "arch", "aur", "flatpak" }
+local IS_SOURCE = {}
+for _, source in ipairs(SOURCES) do
+	IS_SOURCE[source] = true
+end
+
+local INSTALL = {
+	arch = { check = { "sudo", "pacman" }, command = "sudo pacman -S --needed" },
+	aur = { check = { "paru" }, command = "paru -S --needed" },
+	flatpak = { check = { "flatpak" }, command = "flatpak install --user" },
+}
+
+local function fail(message)
+	io.stderr:write("pkg: " .. message .. "\n")
+	os.exit(1)
+end
+
+local function quote(value)
+	return "'" .. value:gsub("'", "'\\''") .. "'"
+end
+
+local function resolve_script()
+	local source = debug.getinfo(1, "S").source
+	local path = source:sub(1, 1) == "@" and source:sub(2) or arg[0]
+	local pipe = io.popen("readlink -f " .. quote(path) .. " 2>/dev/null")
+	local resolved = pipe and pipe:read("*l")
+	if pipe then
+		pipe:close()
+	end
+	return resolved or path
+end
+
+local script = resolve_script()
+local ROOT = (script:match("^(.*)/[^/]+$") or ".") .. "/.."
+
+local function load_entries()
+	local entries = {}
+
+	local function walk(node, prefix, source)
+		if type(node) ~= "table" then
+			fail("invalid manifest node in " .. source .. " (" .. prefix .. ")")
+		end
+		for key, value in pairs(node) do
+			if type(value) == "string" then
+				entries[#entries + 1] = { path = prefix, source = source, name = value }
+			elseif type(value) == "table" then
+				if type(key) ~= "string" then
+					fail("invalid group key in " .. source .. " (" .. prefix .. ")")
+				end
+				local next_prefix = prefix == "" and key or prefix .. "." .. key
+				walk(value, next_prefix, source)
+			else
+				fail("invalid entry in " .. source .. " (" .. prefix .. ")")
+			end
+		end
+	end
+
+	for _, source in ipairs(SOURCES) do
+		local file = ROOT .. "/pkgs/" .. source .. ".lua"
+		local chunk, err = loadfile(file)
+		if chunk then
+			local data = chunk()
+			if type(data) ~= "table" then
+				fail(file .. " must return a table")
+			end
+			walk(data, "", source)
+		else
+			fail("cannot load " .. file .. ": " .. tostring(err))
+		end
+	end
+
+	local seen = {}
+	for _, entry in ipairs(entries) do
+		local old = seen[entry.name]
+		if old then
+			fail(
+				string.format(
+					"duplicate package %q in %s:%s and %s:%s",
+					entry.name,
+					old.source,
+					old.path,
+					entry.source,
+					entry.path
+				)
+			)
+		end
+		seen[entry.name] = entry
+	end
+
+	table.sort(entries, function(a, b)
+		if a.source ~= b.source then
+			return a.source < b.source
+		end
+		if a.path ~= b.path then
+			return a.path < b.path
+		end
+		return a.name < b.name
+	end)
+	return entries
+end
+
+local function usage()
+	print([[
+Usage:
+  pkg list [target] [--sub]
+  pkg install [target] [--dry-run]
+
+Targets:
+  category              e.g. core, essential.fcitx5
+  source.category       e.g. arch.core, aur.essential.fcitx5
+
+Options:
+  --sub                 list subcategories instead of packages
+  --dry-run             print commands without running them
+  -h, --help            show this help]])
+end
+
+local command = arg[1]
+if command == nil or command == "-h" or command == "--help" then
+	usage()
+	os.exit(command == nil and 1 or 0)
+end
+if command ~= "list" and command ~= "install" then
+	fail("unknown command: " .. command)
+end
+
+local target = nil
+local dry_run = false
+local subcategories = false
+local i = 2
+while i <= #arg do
+	local value = arg[i]
+	if value == "-h" or value == "--help" then
+		usage()
+		os.exit(0)
+	elseif value == "--dry-run" then
+		dry_run = true
+	elseif value == "--sub" then
+		subcategories = true
+	elseif value:match("^%-") then
+		fail("unknown option: " .. value)
+	elseif target ~= nil then
+		fail("unexpected argument: " .. value)
+	else
+		target = value
+	end
+	i = i + 1
+end
+if command == "list" and dry_run then
+	fail("--dry-run is only valid for install")
+end
+if command == "install" and subcategories then
+	fail("--sub is only valid for list")
+end
+
+local function parse_target(raw)
+	local path = (raw or ""):gsub("/", "."):gsub("^%.+", ""):gsub("%.+$", "")
+	local parts = {}
+	for part in path:gmatch("[^%.]+") do
+		parts[#parts + 1] = part
+	end
+
+	local source = nil
+	if parts[1] and IS_SOURCE[parts[1]] then
+		source = table.remove(parts, 1)
+	end
+	return source, table.concat(parts, ".")
+end
+
+local function matches(path, category)
+	return category == "" or path == category or path:sub(1, #category + 1) == category .. "."
+end
+
+local function selected()
+	local source, category = parse_target(target)
+	local items = {}
+	for _, entry in ipairs(load_entries()) do
+		if (not source or entry.source == source) and matches(entry.path, category) then
+			items[#items + 1] = entry
+		end
+	end
+	if #items == 0 then
+		local label = target or ""
+		fail(label == "" and "no packages match" or "no packages match: " .. label)
+	end
+	return items
+end
+
+local function list_subcategories()
+	local source, category = parse_target(target)
+	local children = {}
+	if not source and category == "" then
+		for _, current in ipairs(SOURCES) do
+			children[current] = true
+		end
+	else
+		for _, entry in ipairs(load_entries()) do
+			if not source or entry.source == source then
+				if category == "" then
+					local first = entry.path:match("^[^%.]+")
+					if first then
+						children[first] = true
+					end
+				elseif entry.path ~= category then
+					local prefix = category .. "."
+					if entry.path:sub(1, #prefix) == prefix then
+						local first = entry.path:sub(#prefix + 1):match("^[^%.]+")
+						if first then
+							children[first] = true
+						end
+					end
+				end
+			end
+		end
+	end
+
+	local names = {}
+	for name in pairs(children) do
+		names[#names + 1] = name
+	end
+	table.sort(names)
+	if #names == 0 then
+		fail("no subcategories" .. (target and (": " .. target) or ""))
+	end
+	for _, name in ipairs(names) do
+		print(name)
+	end
+end
+
+local function has_command(name)
+	local pipe = io.popen("command -v " .. quote(name) .. " >/dev/null 2>&1")
+	if not pipe then
+		return false
+	end
+	local ok = pipe:close()
+	return ok == true or ok == 0
+end
+
+if command == "list" and subcategories then
+	list_subcategories()
+elseif command == "list" then
+	local items = selected()
+	for _, current in ipairs(SOURCES) do
+		local names = {}
+		for _, entry in ipairs(items) do
+			if entry.source == current then
+				names[#names + 1] = entry.name
+			end
+		end
+		if #names > 0 then
+			print(current .. ":")
+			for _, name in ipairs(names) do
+				print("  " .. name)
+			end
+		end
+	end
+elseif command == "install" then
+	local items = selected()
+	for _, current in ipairs(SOURCES) do
+		local names = {}
+		for _, entry in ipairs(items) do
+			if entry.source == current then
+				names[#names + 1] = quote(entry.name)
+			end
+		end
+		if #names > 0 and not dry_run then
+			for _, bin in ipairs(INSTALL[current].check) do
+				if not has_command(bin) then
+					fail("missing required command: " .. bin)
+				end
+			end
+		end
+		if #names > 0 then
+			local command_line = INSTALL[current].command .. " " .. table.concat(names, " ")
+			print("+ " .. command_line)
+			if not dry_run then
+				local ok, _, code = os.execute(command_line)
+				if ok ~= true and ok ~= 0 then
+					os.exit(code or 1)
+				end
+			end
+		end
+	end
+end
