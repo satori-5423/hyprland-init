@@ -4,13 +4,13 @@ set -euo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 
 copy_override() {
-    local src="$ROOT/$1" dest="$HOME/$2"
-    if [[ ! -f "$src" ]]; then
-        echo "missing config file: $src" >&2
-        return 1
-    fi
-    mkdir -p -- "$(dirname -- "$dest")"
-    cp -v -- "$src" "$dest"
+  local src="$ROOT/$1" dest="$HOME/$2"
+  if [[ ! -f "$src" ]]; then
+    echo "missing config file: $src" >&2
+    return 1
+  fi
+  mkdir -p -- "$(dirname -- "$dest")"
+  cp -v -- "$src" "$dest"
 }
 
 # kitty

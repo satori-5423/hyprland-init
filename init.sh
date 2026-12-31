@@ -6,15 +6,13 @@ GITHUB_DIR="${XDG_PROJECTS_DIR:-$HOME/Projects}/GitHub"
 DOTS_DIR="$GITHUB_DIR/dots-hyprland"
 
 if [[ ! -d "$DOTS_DIR/.git" ]]; then
-    mkdir -p -- "$GITHUB_DIR"
-    git clone https://github.com/satori-5423/dots-hyprland.git "$DOTS_DIR"
+  mkdir -p -- "$GITHUB_DIR"
+  git clone https://github.com/satori-5423/dots-hyprland.git "$DOTS_DIR"
 fi
 
 if ! sudo snapper -c root get-config &>/dev/null; then
-    sudo snapper -c root create-config /
+  sudo snapper -c root create-config /
 fi
-
-sudo systemctl enable --now grub-btrfsd
 
 echo "Updating..."
 "$ROOT/scripts/config.sh"

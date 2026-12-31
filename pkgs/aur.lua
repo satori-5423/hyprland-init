@@ -8,7 +8,6 @@ return {
 		"an-anime-game-launcher-bin",
 		"bibata-cursor-theme",
 		"faugus-launcher",
-		"mihomo",
 		"mpvpaper",
 		"papirus-folders",
 		"visual-studio-code-bin",

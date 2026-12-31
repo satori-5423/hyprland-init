@@ -1,58 +1,77 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
-# NetworkManager
-if command -v NetworkManager &>/dev/null; then
-  echo "Enabling NetworkManager..."
-  sudo systemctl enable --now NetworkManager.service
+if [[ "${EUID}" -eq 0 && -z "${SUDO_USER:-}" ]]; then
+  echo "Do not run this script as root directly." >&2
+  exit 1
 fi
+TARGET_USER="${SUDO_USER:-$(id -un)}"
 
-# Bluetooth
-if command -v bluetoothd &>/dev/null; then
-  echo "Enabling Bluetooth..."
-  sudo systemctl enable --now bluetooth.service
-fi
+log() {
+  printf '==> %s\n' "$*"
+}
+
+has_unit() {
+  systemctl cat "$1" >/dev/null 2>&1
+}
+
+enable_unit() {
+  local unit="$1"
+  if has_unit "$unit"; then
+    log "Enabling $unit"
+    sudo systemctl enable --now "$unit"
+  fi
+}
+
+add_group() {
+  local group="$1"
+  if getent group "$group" >/dev/null &&
+    ! id -nG "$TARGET_USER" | tr ' ' '\n' | grep -qx "$group"; then
+    log "Adding $TARGET_USER to group $group"
+    sudo usermod -aG "$group" "$TARGET_USER"
+    relogin_required=true
+  fi
+}
+
+relogin_required=false
+
+# NetworkManager, Bluetooth
+enable_unit NetworkManager.service
+enable_unit bluetooth.service
 
 # Libvirt / QEMU
-if command -v libvirtd &>/dev/null; then
-  echo "Configuring Libvirt..."
-  sudo systemctl enable --now libvirtd.service
-  sudo systemctl enable --now virtlogd.service
-
-  # Add user to groups if they exist
-  for group in libvirt kvm input; do
-    if getent group "$group" >/dev/null; then
-      sudo usermod -aG "$group" "$USER"
-    fi
-  done
+if has_unit libvirtd.service; then
+  enable_unit libvirtd.service
+  enable_unit virtlogd.service
+  add_group libvirt
+  add_group kvm
 
   # Configure default network
-  if sudo virsh net-list --all | grep -q "default"; then
+  if sudo virsh net-list --all --name | grep -qx "default"; then
     sudo virsh net-autostart default
-    # Start network if not already active
-    if ! sudo virsh net-list --active | grep -q "default"; then
-      sudo virsh net-start default || echo "Warning: Failed to start default network, it might be already running or configured incorrectly."
+    if ! sudo virsh net-list --active --name | grep -qx "default"; then
+      sudo virsh net-start default ||
+        echo "Warning: failed to start libvirt default network" >&2
     fi
   fi
-
-  paru -Syu --asdeps iptables-nft
 fi
 
 # Docker
-if command -v docker &>/dev/null; then
-  echo "Configuring Docker..."
-  sudo systemctl enable --now docker.service
-  # Add user to docker group if it exists
-  if getent group docker >/dev/null; then
-    sudo usermod -aG docker "$USER"
-  fi
+if has_unit docker.service; then
+  enable_unit docker.service
 fi
 
-# Samba
-if command -v smbd &>/dev/null; then
-  if [ ! -f /etc/samba/smb.conf ]; then
-    echo "Downloading default smb.conf..."
-    sudo curl -L "https://git.samba.org/samba.git/?p=samba.git;a=blob_plain;f=examples/smb.conf.default;hb=HEAD" -o /etc/samba/smb.conf
-  fi
-  sudo smbpasswd -a $USER
-  sudo systemctl enable --now smb.service nmb.service
+# grub-btrfs
+enable_unit grub-btrfsd.service
+
+# Snapper
+if command -v snapper >/dev/null 2>&1 &&
+  sudo snapper -c root get-config >/dev/null 2>&1; then
+  enable_unit snapper-boot.timer
+  enable_unit snapper-timeline.timer
+  enable_unit snapper-cleanup.timer
+fi
+
+if [[ "$relogin_required" == true ]]; then
+  log "Group membership changed; log out and back in for it to take effect."
 fi
