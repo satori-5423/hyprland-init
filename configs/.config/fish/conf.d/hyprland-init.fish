@@ -1,6 +1,3 @@
-# test
-alias nv='~/.local/state/nvim-diag/nv'
-
 # --- path ---
 fish_add_path ~/.local/bin
 
